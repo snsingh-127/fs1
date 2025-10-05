@@ -1,0 +1,76 @@
+// server.js
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+
+const app = express();
+app.use(express.json());
+app.use(cors());
+
+// ✅ MongoDB Connection
+mongoose
+  .connect("mongodb://127.0.0.1:27017/productDB", {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+  })
+  .then(() => console.log("✅ MongoDB Connected"))
+  .catch((err) => console.error("❌ Connection Error:", err));
+
+// ✅ Schema & Model
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  price: { type: Number, required: true },
+  category: { type: String, required: true },
+});
+
+const Product = mongoose.model("Product", productSchema);
+
+// ✅ READ (GET all products)
+app.get("/products", async (req, res) => {
+  try {
+    const products = await Product.find();
+    res.status(200).json(products);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// ✅ CREATE (POST new product)
+app.post("/products", async (req, res) => {
+  try {
+    const { name, price, category } = req.body;
+    const product = new Product({ name, price, category });
+    const saved = await product.save();
+    res.status(201).json(saved);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// ✅ UPDATE (PUT product by ID)
+app.put("/products/:id", async (req, res) => {
+  try {
+    const updated = await Product.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+    });
+    if (!updated) return res.status(404).json({ message: "Product not found" });
+    res.json({ message: "Product updated successfully", updated });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// ✅ DELETE (DELETE product by ID)
+app.delete("/products/:id", async (req, res) => {
+  try {
+    const deleted = await Product.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Product not found" });
+    res.json({ message: "Product deleted", product: deleted });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// ✅ Server Start
+const PORT = 3000;
+app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
